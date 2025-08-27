@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPManager Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --dark: #1a252f;
+            --light: #ecf0f1;
+            --admin: #8e44ad;
+            --employee: #3498db;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+        }
+        
+        header {
+            background: var(--primary);
+            color: white;
+            position: relative;
+        }
+
+        .role-tag {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .admin-tag {
+            background: var(--admin);
+        }
+
+        .employee-tag {
+            background: var(--employee);
+        }
+        
+        .btn-base {
+            transition: all 0.3s ease;
+        }
+        
+        .btn-base:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-base:active {
+            transform: translateY(0);
+        }
+
+        .panel {
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .message-box {
+            display: none;
+        }
+
+        .success {
+            background: rgba(46, 204, 113, 0.2);
+            border: 1px solid var(--success);
+            color: var(--success);
+        }
+
+        .error {
+            background: rgba(231, 76, 60, 0.2);
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            animation: shake 0.5s;
+        }
+
+        .ip-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .ip-item {
+            border-left: 4px solid var(--secondary);
+        }
+
+        .ip-item:nth-child(odd) {
+            background: #f0f8ff;
+        }
+        
+        .employee {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .stats-container {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+
+        .stat-card.admin {
+            border-top-color: var(--admin);
+        }
+
+        .stat-card.admin .stat-value {
+            color: var(--admin);
+        }
+        
+        .employee-card {
+            border-left: 4px solid var(--employee);
+        }
+
+        .employee-card.admin {
+            border-left-color: var(--admin);
+        }
+        
+        .avatar.admin {
+            background: var(--admin);
+        }
+        
+        .tab.active {
+            color: var(--secondary);
+            border-bottom: 3px solid var(--secondary);
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="flex justify-center items-center min-h-screen p-5">
+    <!-- Main Application Container -->
+    <div class="container rounded-2xl">
+        <!-- Header -->
+        <header class="p-5 flex justify-between items-center rounded-t-2xl">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-network-wired text-3xl text-secondary"></i>
+                <h1 class="text-2xl font-semibold">IP<span class="text-secondary">Manager</span> Pro</h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-white bg-opacity-15 p-2 px-4 rounded-full">
+                    <i class="fas fa-user text-lg"></i>
+                    <span id="currentUser" class="font-medium">Not logged in</span>
+                    <span class="role-tag employee-tag" id="currentRole">Employee</span>
+                </div>
+                <button id="logoutBtn" class="btn-base bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-md shadow-md flex items-center gap-2">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex min-h-[600px]">
+            <!-- Login Panel -->
+            <div id="loginPanel" class="w-full flex flex-col justify-center items-center bg-gray-900 bg-cover bg-center relative rounded-b-2xl" style="background-image: url('https://images.unsplash.com/photo-1555066931-4365d14bab8c?ixlib=rb-4.0.3&auto=format&fit=crop&w=1350&q=80');">
+                <div class="absolute inset-0 bg-black opacity-60 rounded-b-2xl"></div>
+                <div class="login-form bg-white p-10 rounded-xl shadow-lg w-full max-w-lg relative z-10">
+                    <h2 class="text-center text-3xl font-bold mb-8 text-primary"><i class="fas fa-lock mr-2"></i> Employee Login</h2>
+                    <div class="mb-6">
+                        <label for="username" class="block text-gray-700 font-medium mb-2">Username</label>
+                        <input type="text" id="username" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent" placeholder="Enter your username">
+                    </div>
+                    <div class="mb-6">
+                        <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
+                        <input type="password" id="password" class="w-full p-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-secondary focus:border-transparent" placeholder="Enter your password">
+                    </div>
+                    <div class="mb-6">
+                        <button id="loginBtn" class="btn-base bg-secondary hover:bg-blue-700 text-white font-semibold py-3 w-full rounded-md shadow-md flex items-center justify-center gap-2">
+                            <i class="fas fa-sign-in-alt"></i> Login
+                        </button>
+                    </div>
+                    <div id="loginMessage" class="message-box rounded-md text-center font-medium p-4"></div>
+                    <div class="text-center text-gray-500 mt-6">
+                        <p>Try: admin / admin123</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard - Initially Hidden -->
+            <div id="dashboard" class="w-full p-5 hidden rounded-b-2xl">
+                <div class="flex justify-between items-center mb-6 pb-4 border-b-2 border-gray-200 flex-wrap gap-4">
+                    <h2 class="text-2xl font-bold text-primary flex items-center gap-3"><i class="fas fa-tachometer-alt text-secondary"></i> Dashboard</h2>
+                    <button id="refreshBtn" class="btn-base bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded-md shadow-md flex items-center gap-2">
+                        <i class="fas fa-sync-alt"></i> Refresh Data
+                    </button>
+                </div>
+                
+                <!-- Tab Navigation -->
+                <div class="flex mb-5 border-b border-gray-200">
+                    <div class="tab active cursor-pointer font-semibold text-gray-600 px-6 py-3 border-b-3 border-transparent" data-tab="ipManagement">IP Management</div>
+                    <div class="tab cursor-pointer font-semibold text-gray-600 px-6 py-3 border-b-3 border-transparent" data-tab="employeeView">Employee View</div>
+                    <div class="tab cursor-pointer font-semibold text-gray-600 px-6 py-3 border-b-3 border-transparent hidden" id="adminTab" data-tab="adminPanel">Admin Panel</div>
+                </div>
+                
+                <!-- Tab Contents -->
+                <div id="ipManagement" class="tab-content active">
+                    <div class="panel bg-white rounded-xl p-6 mb-8 shadow-sm">
+                        <h3 class="text-xl font-semibold mb-5 pb-4 border-b border-gray-200 text-primary flex items-center gap-2"><i class="fas fa-upload"></i> Upload IP Addresses</h3>
+                        <textarea id="ipInput" class="w-full h-40 p-4 border border-gray-300 rounded-md text-sm resize-y mb-4" placeholder="Enter IP addresses, one per line. Example:&#10;192.168.1.1&#10;10.0.0.1&#10;172.16.0.1"></textarea>
+                        <button id="uploadBtn" class="btn-base bg-secondary hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-md shadow-md flex items-center gap-2">
+                            <i class="fas fa-cloud-upload-alt"></i> Upload IP Addresses
+                        </button>
+                        <div id="messageBox" class="message-box rounded-md text-center font-medium p-4 mt-6"></div>
+                    </div>
+                </div>
+                
+                <div id="employeeView" class="tab-content">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="stat-card bg-white rounded-xl p-6 shadow-sm text-center border-t-4 border-secondary">
+                            <h4 class="text-lg font-semibold text-gray-700 mb-4"><i class="fas fa-network-wired"></i> Your Total IPs</h4>
+                            <div id="yourTotalIps" class="text-4xl font-bold text-secondary">0</div>
+                        </div>
+                        <div class="stat-card bg-white rounded-xl p-6 shadow-sm text-center border-t-4 border-secondary">
+                            <h4 class="text-lg font-semibold text-gray-700 mb-4"><i class="fas fa-user-clock"></i> Last Upload</h4>
+                            <div id="lastUpload" class="text-4xl font-bold text-secondary">Never</div>
+                        </div>
+                        <div class="stat-card bg-white rounded-xl p-6 shadow-sm text-center border-t-4 border-secondary">
+                            <h4 class="text-lg font-semibold text-gray-700 mb-4"><i class="fas fa-exclamation-triangle"></i> Your Duplicates</h4>
+                            <div id="yourDuplicates" class="text-4xl font-bold text-secondary">0</div>
+                        </div>
+                    </div>
+                    <div class="panel bg-white rounded-xl p-6 shadow-sm">
+                        <h3 class="text-xl font-semibold mb-5 pb-4 border-b border-gray-200 text-primary flex items-center gap-2"><i class="fas fa-history"></i> Your Recent IP Uploads</h3>
+                        <div id="yourIpList" class="ip-list space-y-2">
+                            <p class="text-gray-500">You haven't uploaded any IP addresses yet</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="adminPanel" class="tab-content">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="stat-card bg-white rounded-xl p-6 shadow-sm text-center border-t-4 border-admin">
+                            <h4 class="text-lg font-semibold text-gray-700 mb-4"><i class="fas fa-network-wired"></i> Total IPs</h4>
+                            <div id="totalIps" class="text-4xl font-bold text-admin">0</div>
+                        </div>
+                        <div class="stat-card bg-white rounded-xl p-6 shadow-sm text-center border-t-4 border-admin">
+                            <h4 class="text-lg font-semibold text-gray-700 mb-4"><i class="fas fa-users"></i> Employees</h4>
+                            <div id="totalEmployees" class="text-4xl font-bold text-admin">0</div>
+                        </div>
+                        <div class="stat-card bg-white rounded-xl p-6 shadow-sm text-center border-t-4 border-admin">
+                            <h4 class="text-lg font-semibold text-gray-700 mb-4"><i class="fas fa-exclamation-circle"></i> Total Duplicates</h4>
+                            <div id="totalDuplicates" class="text-4xl font-bold text-admin">0</div>
+                        </div>
+                    </div>
+                    <div class="panel bg-white rounded-xl p-6 shadow-sm">
+                        <h3 class="text-xl font-semibold mb-5 pb-4 border-b border-gray-200 text-primary flex items-center gap-2"><i class="fas fa-users-cog"></i> Employee Management</h3>
+                        <div id="employeeList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- Employee cards will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Firebase SDKs - These are essential for connecting to the database -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
+        import { getAuth, signInWithCustomToken, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, query, where, serverTimestamp, onSnapshot, getDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
+
+        // Firebase-specific global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- GLOBAL APP VARIABLES ---
+        let app, db, auth, userId, userRole;
+        let isAuthReady = false;
+
+        // --- DOM ELEMENTS ---
+        const loginPanel = document.getElementById('loginPanel');
+        const dashboard = document.getElementById('dashboard');
+        const loginBtn = document.getElementById('loginBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginMessage = document.getElementById('loginMessage');
+        const currentUserEl = document.getElementById('currentUser');
+        const currentRoleEl = document.getElementById('currentRole');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const ipInput = document.getElementById('ipInput');
+        const messageBox = document.getElementById('messageBox');
+        const refreshBtn = document.getElementById('refreshBtn');
+        const adminTab = document.getElementById('adminTab');
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const yourIpList = document.getElementById('yourIpList');
+        const employeeList = document.getElementById('employeeList');
+        const yourTotalIpsEl = document.getElementById('yourTotalIps');
+        const yourDuplicatesEl = document.getElementById('yourDuplicates');
+        const lastUploadEl = document.getElementById('lastUpload');
+        const totalIpsEl = document.getElementById('totalIps');
+        const totalEmployeesEl = document.getElementById('totalEmployees');
+        const totalDuplicatesEl = document.getElementById('totalDuplicates');
+        const adminPanel = document.getElementById('adminPanel');
+        const ipManagementTab = document.getElementById('ipManagement');
+
+        // --- FIREBASE INITIALIZATION AND AUTHENTICATION ---
+        function initFirebase() {
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Sign in with the provided token or anonymously
+                if (initialAuthToken) {
+                    signInWithCustomToken(auth, initialAuthToken)
+                        .catch(err => {
+                            console.error('Failed to sign in with custom token. Signing in anonymously...', err);
+                            signInAnonymously(auth);
+                        });
+                } else {
+                    signInAnonymously(auth);
+                }
+
+                // Listen for authentication state changes
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        isAuthReady = true;
+                        // For a simple demo, we'll get the user role from a hardcoded admin user.
+                        // In a real app, this would be stored in Firestore.
+                        if (userId === 'default-admin-uid') {
+                            userRole = 'admin';
+                        } else {
+                            userRole = 'employee';
+                        }
+                        
+                        showDashboard();
+                        setupRealtimeListeners();
+                        updateUI();
+                    } else {
+                        isAuthReady = false;
+                        showLoginPanel();
+                    }
+                });
+
+            } catch (err) {
+                console.error('Firebase initialization error:', err);
+                showMessage(loginMessage, 'Firebase initialization failed. Check your configuration.', 'error');
+            }
+        }
+
+        // --- UI STATE MANAGEMENT ---
+        function showDashboard() {
+            loginPanel.style.display = 'none';
+            dashboard.style.display = 'block';
+        }
+
+        function showLoginPanel() {
+            loginPanel.style.display = 'flex';
+            dashboard.style.display = 'none';
+        }
+
+        function updateUI() {
+            if (!isAuthReady) return;
+
+            currentUserEl.textContent = 'User ' + userId;
+            currentRoleEl.textContent = userRole;
+            currentRoleEl.className = userRole === 'admin' ? 'role-tag admin-tag' : 'role-tag employee-tag';
+
+            // Show/hide admin-specific elements
+            if (userRole === 'admin') {
+                adminTab.classList.remove('hidden');
+            } else {
+                adminTab.classList.add('hidden');
+            }
+        }
+
+        // --- REAL-TIME DATA LISTENERS ---
+        function setupRealtimeListeners() {
+            // Listen for all IP addresses (for admin)
+            if (userRole === 'admin') {
+                const ipCollection = collection(db, 'artifacts', appId, 'public', 'data', 'ips');
+                onSnapshot(ipCollection, (snapshot) => {
+                    const allIps = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    renderAllIps(allIps);
+                    updateAdminStats(allIps);
+                });
+
+                const usersCollection = collection(db, 'artifacts', appId, 'public', 'data', 'users');
+                onSnapshot(usersCollection, (snapshot) => {
+                    const allUsers = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                    updateEmployeeList(allUsers);
+                    totalEmployeesEl.textContent = allUsers.length;
+                });
+            }
+
+            // Listen for user's own IP addresses (for employee)
+            const userIpCollection = collection(db, 'artifacts', appId, 'users', userId, 'my_ips');
+            onSnapshot(userIpCollection, (snapshot) => {
+                const userIps = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                renderUserIps(userIps);
+                updateUserStats(userIps);
+            });
+        }
+
+        // --- CORE APPLICATION LOGIC ---
+        async function uploadIPs() {
+            if (!isAuthReady) return showMessage(messageBox, 'Please log in first.', 'error');
+
+            const input = ipInput.value.trim();
+            if (!input) {
+                return showMessage(messageBox, 'Please enter at least one IP address.', 'error');
+            }
+            
+            const ips = input.split('\n')
+                .map(ip => ip.trim())
+                .filter(ip => ip !== '');
+
+            let successCount = 0;
+            let duplicateCount = 0;
+
+            for (const ip of ips) {
+                if (!isValidIp(ip)) {
+                    showMessage(messageBox, `Invalid IP format: ${ip}`, 'error');
+                    continue;
+                }
+
+                // Check for duplicates first in the public collection
+                const publicIpsRef = collection(db, 'artifacts', appId, 'public', 'data', 'ips');
+                const q = query(publicIpsRef, where('ip', '==', ip));
+                const querySnapshot = await getDocs(q);
+
+                if (!querySnapshot.empty) {
+                    // Duplicate found
+                    duplicateCount++;
+                } else {
+                    // No duplicate, add to both public and user-specific collections
+                    try {
+                        const newIpRef = await addDoc(publicIpsRef, {
+                            ip: ip,
+                            userId: userId,
+                            userName: 'User ' + userId.substring(0, 8) + '...',
+                            timestamp: serverTimestamp()
+                        });
+
+                        const userIpRef = collection(db, 'artifacts', appId, 'users', userId, 'my_ips');
+                        await addDoc(userIpRef, {
+                            ip: ip,
+                            timestamp: serverTimestamp(),
+                            publicIpId: newIpRef.id
+                        });
+
+                        successCount++;
+                    } catch (e) {
+                        console.error("Error adding document: ", e);
+                        showMessage(messageBox, `Failed to upload IP: ${ip}`, 'error');
+                    }
+                }
+            }
+            
+            // Display final result
+            if (successCount > 0 && duplicateCount > 0) {
+                showMessage(messageBox, `Successfully added ${successCount} IP(s). ${duplicateCount} duplicate(s) found.`, 'success');
+            } else if (successCount > 0) {
+                showMessage(messageBox, `${successCount} IP address(es) uploaded successfully!`, 'success');
+            } else if (duplicateCount > 0) {
+                showMessage(messageBox, `${duplicateCount} duplicate(s) found. No new IPs were added.`, 'error');
+            }
+
+            ipInput.value = ''; // Clear input
+        }
+
+        // --- UI RENDERING FUNCTIONS ---
+        function renderUserIps(ips) {
+            if (ips.length === 0) {
+                yourIpList.innerHTML = '<p class="text-gray-500">You haven\'t uploaded any IP addresses yet</p>';
+                return;
+            }
+            
+            yourIpList.innerHTML = ips.map(entry => `
+                <div class="ip-item p-3 rounded-md flex justify-between items-center bg-gray-50">
+                    <span class="font-mono text-gray-800">${entry.ip}</span>
+                    <span class="text-sm text-gray-400">${new Date(entry.timestamp?.toDate()).toLocaleDateString()}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderAllIps(ips) {
+            // Not used in this version, as the admin panel shows employee stats,
+            // but kept for future expansion.
+        }
+
+        function updateAdminStats(allIps) {
+            const total = allIps.length;
+            const uniqueIps = new Set(allIps.map(ip => ip.ip));
+            const totalDuplicates = total - uniqueIps.size;
+
+            totalIpsEl.textContent = total;
+            totalDuplicatesEl.textContent = totalDuplicates;
+        }
+
+        async function updateUserStats(userIps) {
+            yourTotalIpsEl.textContent = userIps.length;
+
+            const ipPromises = userIps.map(async (userIp) => {
+                const publicIpDoc = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'ips', userIp.publicIpId));
+                if (publicIpDoc.exists()) {
+                    const data = publicIpDoc.data();
+                    const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'ips'), where('ip', '==', data.ip));
+                    const allDocs = await getDocs(q);
+                    return { isDuplicate: allDocs.docs.length > 1, timestamp: userIp.timestamp };
+                }
+                return { isDuplicate: false, timestamp: userIp.timestamp };
+            });
+
+            const results = await Promise.all(ipPromises);
+            const duplicates = results.filter(r => r.isDuplicate).length;
+            const lastUpload = results.reduce((latest, current) => {
+                if (current.timestamp?.toDate() > latest) {
+                    return current.timestamp.toDate();
+                }
+                return latest;
+            }, new Date(0));
+            
+            yourDuplicatesEl.textContent = duplicates;
+            lastUploadEl.textContent = lastUpload.getTime() === 0 ? 'Never' : lastUpload.toLocaleDateString();
+        }
+
+        async function updateEmployeeList(allUsers) {
+            const userStatsPromises = allUsers.map(async user => {
+                const userIpsRef = collection(db, 'artifacts', appId, 'users', user.id, 'my_ips');
+                const userIps = await getDocs(userIpsRef);
+                
+                const ipCount = userIps.docs.length;
+                const uniqueIps = new Set(userIps.docs.map(doc => doc.data().ip));
+                const duplicateCount = ipCount - uniqueIps.size;
+                
+                return { ...user, ipCount, duplicateCount };
+            });
+
+            const employeeStats = await Promise.all(userStatsPromises);
+            
+            employeeList.innerHTML = employeeStats.map(user => `
+                <div class="employee-card bg-white rounded-xl p-6 shadow-sm">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-16 h-16 rounded-full bg-secondary text-white text-3xl font-bold flex items-center justify-center">${user.name.charAt(0)}</div>
+                        <div>
+                            <h4 class="text-xl font-semibold text-primary">${user.name}</h4>
+                            <p class="text-gray-500">${user.id}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pt-4 border-t border-gray-200">
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-primary">${user.ipCount || 0}</div>
+                            <div class="text-sm text-gray-500">IPs</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-2xl font-bold text-primary">${user.duplicateCount || 0}</div>
+                            <div class="text-sm text-gray-500">Duplicates</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // --- UTILITY FUNCTIONS ---
+        function showMessage(element, message, type) {
+            element.textContent = message;
+            element.className = `message-box rounded-md text-center font-medium p-4 mt-6 ${type}`;
+            element.style.display = 'block';
+            
+            setTimeout(() => {
+                element.style.display = 'none';
+            }, 5000);
+        }
+
+        function isValidIp(ip) {
+            const ipRegex = /^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
+            return ipRegex.test(ip);
+        }
+        
+        // --- EVENT LISTENERS ---
+        loginBtn.addEventListener('click', async () => {
+             // Hardcoded login for demo purposes. In a real app, this would be more secure.
+            if (usernameInput.value === 'admin' && passwordInput.value === 'admin123') {
+                showMessage(loginMessage, 'Logging in as Admin...', 'success');
+                // Use a different hardcoded UID to simulate an admin
+                // In a real app, Firebase Auth would handle this
+                userId = 'default-admin-uid';
+                userRole = 'admin';
+                showDashboard();
+                updateUI();
+                setupRealtimeListeners();
+            } else {
+                showMessage(loginMessage, 'Invalid username or password.', 'error');
+            }
+        });
+
+        logoutBtn.addEventListener('click', () => {
+            auth.signOut().then(() => {
+                showLoginPanel();
+            }).catch((error) => {
+                console.error("Sign out error", error);
+                showMessage(loginMessage, "Sign out failed.", "error");
+            });
+        });
+
+        refreshBtn.addEventListener('click', () => {
+            if (isAuthReady) {
+                 // The onSnapshot listeners automatically refresh data,
+                 // but we can add a simple message for user feedback.
+                showMessage(messageBox, 'Refreshing data...', 'success');
+            }
+        });
+
+        uploadBtn.addEventListener('click', uploadIPs);
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tabContents.forEach(tc => tc.classList.remove('active'));
+                
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // --- INITIALIZATION ---
+        window.onload = initFirebase;
+    </script>
+</body>
+</html>
